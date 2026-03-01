@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VestaLog | UAT Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        vesta: {
+                            base: '#030712',
+                            surface: '#0B1121',
+                            accent: '#14F1D9',
+                            accentDim: '#0D8A7D',
+                            alert: '#FF2A6D',
+                            purple: '#B026FF',
+                            muted: '#475569'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Menlo', 'monospace'],
+                    },
+                    animation: {
+                        'grid-flow': 'grid-flow 20s linear infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'data-stream': 'data-stream 3s linear infinite',
+                        'scanline': 'scanline 4s linear infinite',
+                        'fade-in': 'fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'slide-up': 'slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'float-1': 'float-1 20s ease-in-out infinite',
+                        'float-2': 'float-2 25s ease-in-out infinite reverse',
+                    },
+                    keyframes: {
+                        'grid-flow': { '0%': { transform: 'translateY(0)' }, '100%': { transform: 'translateY(50px)' } },
+                        'data-stream': { '0%': { top: '-10%', opacity: 0 }, '10%': { opacity: 1 }, '90%': { opacity: 1 }, '100%': { top: '100%', opacity: 0 } },
+                        'scanline': { '0%': { top: '0%', opacity: 0 }, '10%': { opacity: 0.5 }, '90%': { opacity: 0.5 }, '100%': { top: '100%', opacity: 0 } },
+                        fadeIn: { '0%': { opacity: 0 }, '100%': { opacity: 1 } },
+                        slideUp: { '0%': { opacity: 0, transform: 'translateY(30px) scale(0.98)' }, '100%': { opacity: 1, transform: 'translateY(0) scale(1)' } },
+                        'float-1': { '0%, 100%': { transform: 'translate(0, 0) scale(1)' }, '33%': { transform: 'translate(5%, 10%) scale(1.1)' }, '66%': { transform: 'translate(-5%, 5%) scale(0.9)' } },
+                        'float-2': { '0%, 100%': { transform: 'translate(0, 0) scale(1)' }, '33%': { transform: 'translate(-10%, -5%) scale(1.2)' }, '66%': { transform: 'translate(5%, -15%) scale(0.8)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+        body {
+            background-color: #030712;
+            color: #f8fafc;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .bg-grid {
+            position: fixed; inset: -100%;
+            background-image: linear-gradient(to right, rgba(255,255,255,0.015) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 40px 40px; animation: grid-flow 20s linear infinite; z-index: -3; pointer-events: none;
+            mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
+            -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
+        }
+
+        .orb-1 { position: fixed; top: -10%; left: -5%; width: 50vw; height: 50vw; background: radial-gradient(circle, rgba(20, 241, 217, 0.08) 0%, transparent 70%); z-index: -2; pointer-events: none; animation: float-1 20s ease-in-out infinite; }
+        .orb-2 { position: fixed; bottom: -20%; right: -10%; width: 60vw; height: 60vw; background: radial-gradient(circle, rgba(255, 42, 109, 0.06) 0%, transparent 70%); z-index: -2; pointer-events: none; animation: float-2 25s ease-in-out infinite reverse; }
+
+        .glass-panel { background: rgba(11, 17, 33, 0.55); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.05); }
+
+        .input-group { position: relative; }
+        .input-field { background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.05); border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: white; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .input-field:focus { outline: none; background: rgba(20, 241, 217, 0.03); border-color: rgba(255, 255, 255, 0.1); }
+        .input-field.alert-focus:focus { background: rgba(255, 42, 109, 0.03); }
+        
+        .focus-border { position: absolute; bottom: 0; left: 50%; width: 0; height: 2px; background-color: #14F1D9; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); transform: translateX(-50%); box-shadow: 0 -2px 10px rgba(20, 241, 217, 0.5); }
+        .alert-focus ~ .focus-border { background-color: #FF2A6D; box-shadow: 0 -2px 10px rgba(255, 42, 109, 0.5); }
+        .input-field:focus ~ .focus-border { width: 100%; }
+
+        .input-label { position: absolute; left: 1rem; top: 1.1rem; color: #64748b; font-size: 0.875rem; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); pointer-events: none; }
+        .input-field:focus ~ .input-label, .input-field.has-value ~ .input-label, .input-field:not(:placeholder-shown) ~ .input-label { transform: translateY(-1.5rem) scale(0.85); color: #14F1D9; }
+        .input-field.alert-focus:focus ~ .input-label { color: #FF2A6D; }
+
+        .timeline-container::before { content: ''; position: absolute; top: 2rem; bottom: 2rem; left: 27px; width: 2px; background: rgba(255,255,255,0.05); z-index: 0; }
+        @media (min-width: 768px) { .timeline-container::before { left: 43px; } }
+
+        .view-hidden { display: none !important; opacity: 0; }
+        .view-active { display: block; animation: fadeIn 0.4s ease-out forwards; }
+
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(20, 241, 217, 0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(20, 241, 217, 0.5); }
+
+        .node-active { box-shadow: 0 0 20px rgba(20, 241, 217, 0.2), inset 0 0 10px rgba(20, 241, 217, 0.2); border-color: rgba(20, 241, 217, 0.5) !important; }
+        .node-active-alert { box-shadow: 0 0 20px rgba(255, 42, 109, 0.2), inset 0 0 10px rgba(255, 42, 109, 0.2); border-color: rgba(255, 42, 109, 0.5) !important; }
+
+        /* iPhone Form Text Size Fix */
+        @media (max-width: 768px) {
+            .iphone-text-fix { font-size: 16px !important; }
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen relative font-sans selection:bg-vesta-accent/30 selection:text-white pb-24 md:pb-12">
+
+    <div class="bg-grid"></div>
+    <div class="orb-1"></div>
+    <div class="orb-2"></div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 relative z-10">
+        
+        <!-- Global Header -->
+        <header class="flex flex-col lg:flex-row items-center justify-between gap-5 mb-8 md:mb-12 opacity-0 animate-slide-up">
+            <div class="flex items-center gap-4 w-full lg:w-auto justify-between lg:justify-start">
+                <div class="flex items-center gap-3">
+                    <div class="relative w-10 h-10 md:w-12 md:h-12 rounded-xl bg-vesta-surface flex items-center justify-center border border-white/10 overflow-hidden shadow-[0_0_15px_rgba(20,241,217,0.15)] group">
+                        <div class="absolute inset-0 bg-vesta-accent/20 translate-y-[100%] group-hover:translate-y-0 transition-transform duration-500"></div>
+                        <svg class="w-5 h-5 md:w-6 md:h-6 text-vesta-accent relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"></path></svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-bold tracking-widest text-white uppercase flex items-center gap-1.5 md:gap-2">
+                            VestaLog <span class="text-vesta-accent font-light hidden sm:inline">// Beta UAT</span>
+                        </h1>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Mobile-Optimized Grid Nav Tabs -->
+            <div class="grid grid-cols-3 gap-1 items-center bg-white/5 rounded-full p-1 border border-white/10 backdrop-blur-md w-full lg:w-auto relative">
+                <button onclick="switchView('main')" id="btn-main" class="flex items-center justify-center w-full px-2 py-2.5 md:py-2 rounded-full text-[10px] md:text-xs font-semibold tracking-wide transition-all duration-300 bg-vesta-surface text-vesta-accent shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                    <span class="sm:hidden">PORTAL</span>
+                    <span class="hidden sm:inline">TEST PORTAL</span>
+                </button>
+                <button onclick="switchView('feed')" id="btn-feed" class="flex items-center justify-center gap-1.5 w-full px-2 py-2.5 md:py-2 rounded-full text-[10px] md:text-xs font-semibold tracking-wide text-slate-400 hover:text-white transition-all duration-300">
+                    <span class="w-1.5 h-1.5 rounded-full bg-vesta-alert animate-pulse shrink-0"></span>
+                    <span class="sm:hidden">LIVE</span>
+                    <span class="hidden sm:inline">LIVE REPORTS</span>
+                </button>
+                <button onclick="switchView('history')" id="btn-history" class="flex items-center justify-center w-full px-2 py-2.5 md:py-2 rounded-full text-[10px] md:text-xs font-semibold tracking-wide text-slate-400 hover:text-white transition-all duration-300">
+                    <span class="sm:hidden">RESOLVED</span>
+                    <span class="hidden sm:inline">RESOLVED BUGS</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: MAIN PORTAL (ACTIVE)               -->
+        <!-- ========================================== -->
+        <main id="main-view" class="view-active">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 lg:gap-10">
+                
+                <!-- Left Column -->
+                <div class="xl:col-span-7 space-y-6 lg:space-y-8">
+                    
+                    <div class="glass-panel rounded-2xl p-4 md:p-5 border-l-[3px] border-l-vesta-alert flex items-start gap-4 opacity-0 animate-slide-up relative overflow-hidden group cursor-default" style="animation-delay: 100ms;">
+                        <div class="absolute inset-0 bg-gradient-to-r from-vesta-alert/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                        <div class="p-1.5 bg-vesta-alert/10 rounded-lg shrink-0 mt-0.5 border border-vesta-alert/20">
+                            <svg class="w-4 h-4 text-vesta-alert" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </div>
+                        <div>
+                            <p class="text-slate-300 text-[13px] md:text-sm leading-relaxed">
+                                <span class="text-vesta-alert font-bold tracking-wide">TEST PREMIUM FEATURES.</span> To test all the locked features, please activate the Premium tier (Dashboard > Plans). Bypass the checkout using code <span class="font-mono text-vesta-accent bg-black/50 px-1.5 py-0.5 rounded text-[11px] md:text-xs border border-white/10 shadow-inner inline-block mt-1 md:mt-0">BETA100</span>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <section class="glass-panel rounded-3xl p-5 md:p-8 relative overflow-hidden opacity-0 animate-slide-up" style="animation-delay: 200ms;">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 md:mb-8 border-b border-white/5 pb-4 md:pb-6">
+                            <div>
+                                <h2 class="text-base md:text-lg font-medium text-white flex items-center gap-3">Target Testing Flow</h2>
+                                <p class="text-[11px] md:text-xs text-slate-400 mt-1.5">Select an area to begin writing a new bug report or feedback.</p>
+                            </div>
+                            <div class="flex items-center gap-2 text-[9px] md:text-[10px] font-mono text-vesta-accent bg-vesta-accent/10 px-3 py-1.5 rounded-full border border-vesta-accent/20 self-start sm:self-auto shadow-[0_0_10px_rgba(20,241,217,0.1)]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-vesta-accent animate-pulse"></span> LIVE TESTING
+                            </div>
+                        </div>
+                        
+                        <div class="timeline-container relative py-2 pl-2 md:pl-6">
+                            <div class="absolute left-[26px] md:left-[42px] top-4 w-[4px] h-24 bg-gradient-to-b from-transparent via-vesta-accent to-transparent animate-data-stream z-0 opacity-50 blur-[2px]"></div>
+                            <div class="absolute left-[27px] md:left-[43px] top-4 w-[2px] h-12 bg-gradient-to-b from-transparent via-white to-transparent animate-data-stream z-0"></div>
+
+                            <div class="space-y-6 md:space-y-8 relative z-10">
+                                <!-- Node 1 -->
+                                <button type="button" onclick="selectFlowTarget('Add Residents', this, false)" class="w-full text-left group flex items-start gap-4 md:gap-6 cursor-pointer flow-node relative">
+                                    <div class="w-7 h-7 md:w-9 md:h-9 rounded-full bg-vesta-surface border border-white/20 flex items-center justify-center shrink-0 group-hover:border-vesta-accent transition-all duration-300 z-10 node-icon">
+                                        <div class="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-slate-500 group-hover:bg-vesta-accent transition-colors node-dot"></div>
+                                    </div>
+                                    <div class="flex-1 bg-white/[0.02] border border-white/[0.05] p-3.5 md:p-4 rounded-2xl group-hover:bg-white/[0.04] transition-all duration-300 relative overflow-hidden">
+                                        <h4 class="text-[13px] md:text-sm font-semibold text-white mb-1.5 flex items-center justify-between">
+                                            01. Add Residents
+                                            <span class="opacity-0 group-hover:opacity-100 text-[9px] md:text-[10px] font-mono text-vesta-accent transition-opacity">SELECT</span>
+                                        </h4>
+                                        <p class="text-[11px] md:text-xs text-slate-400 leading-relaxed">Validate form submission speed and error handling on empty fields.</p>
+                                    </div>
+                                </button>
+
+                                <!-- Node 2 (Primary Focus) -->
+                                <button type="button" onclick="selectFlowTarget('[Resident Name]', this, true)" class="w-full text-left group flex items-start gap-4 md:gap-6 cursor-pointer flow-node relative">
+                                    <div class="absolute left-[-5px] top-[-5px] md:left-[-4px] md:top-[-4px] w-9 h-9 md:w-11 md:h-11 rounded-full border border-vesta-alert/40 animate-pulse-slow z-0"></div>
+                                    <div class="w-7 h-7 md:w-9 md:h-9 rounded-full bg-vesta-surface border border-vesta-alert flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(255,42,109,0.3)] transition-all duration-300 z-10 node-icon node-active-alert">
+                                        <div class="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-vesta-alert transition-colors node-dot shadow-[0_0_8px_#FF2A6D]"></div>
+                                    </div>
+                                    <div class="flex-1 bg-vesta-alert/5 border border-vesta-alert/30 p-3.5 md:p-4 rounded-2xl group-hover:bg-vesta-alert/10 transition-all duration-300 relative overflow-hidden">
+                                        <div class="absolute inset-0 border-t-2 border-vesta-alert/50 animate-scanline z-0 pointer-events-none"></div>
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-2 gap-2 relative z-10">
+                                            <h4 class="text-[13px] md:text-sm font-semibold text-vesta-alert flex items-center gap-2">02. Resident Profile View</h4>
+                                            <span class="text-[9px] uppercase tracking-wider bg-vesta-alert/20 text-vesta-alert px-2 py-0.5 rounded border border-vesta-alert/30 w-fit">High Priority</span>
+                                        </div>
+                                        <p class="text-[11px] md:text-xs text-slate-300 leading-relaxed relative z-10">Test data mapping accuracy. Check that the dynamic pill tags adapt perfectly to iPhone screen widths.</p>
+                                    </div>
+                                </button>
+
+                                <!-- Node 3 -->
+                                <button type="button" onclick="selectFlowTarget('Daily Log', this, false)" class="w-full text-left group flex items-start gap-4 md:gap-6 cursor-pointer flow-node relative">
+                                    <div class="w-7 h-7 md:w-9 md:h-9 rounded-full bg-vesta-surface border border-white/20 flex items-center justify-center shrink-0 group-hover:border-vesta-accent transition-all duration-300 z-10 node-icon">
+                                        <div class="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-slate-500 group-hover:bg-vesta-accent transition-colors node-dot"></div>
+                                    </div>
+                                    <div class="flex-1 bg-white/[0.02] border border-white/[0.05] p-3.5 md:p-4 rounded-2xl group-hover:bg-white/[0.04] transition-all duration-300">
+                                        <h4 class="text-[13px] md:text-sm font-semibold text-white mb-1.5">03. Daily Log</h4>
+                                        <p class="text-[11px] md:text-xs text-slate-400 leading-relaxed">Verify autosave functionality and timestamp generation precision.</p>
+                                    </div>
+                                </button>
+                                
+                                <!-- Node 4 -->
+                                <button type="button" onclick="selectFlowTarget('Compliance Documents', this, false)" class="w-full text-left group flex items-start gap-4 md:gap-6 cursor-pointer flow-node relative">
+                                    <div class="w-7 h-7 md:w-9 md:h-9 rounded-full bg-vesta-surface border border-white/20 flex items-center justify-center shrink-0 group-hover:border-vesta-accent transition-all duration-300 z-10 node-icon">
+                                        <div class="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-slate-500 group-hover:bg-vesta-accent transition-colors node-dot"></div>
+                                    </div>
+                                    <div class="flex-1 bg-white/[0.02] border border-white/[0.05] p-3.5 md:p-4 rounded-2xl group-hover:bg-white/[0.04] transition-all duration-300">
+                                        <h4 class="text-[13px] md:text-sm font-semibold text-white mb-1.5">04. Compliance Docs</h4>
+                                        <p class="text-[11px] md:text-xs text-slate-400 leading-relaxed">Test multi-file upload. Check state-specific contextual tooltips on mobile.</p>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Right Column: Submission Form -->
+                <div class="xl:col-span-5">
+                    <section id="submission-hud" class="glass-panel rounded-3xl p-5 md:p-8 xl:sticky xl:top-8 opacity-0 animate-slide-up shadow-[0_0_40px_rgba(0,0,0,0.8)] border-t border-t-white/10" style="animation-delay: 300ms;">
+                        <h2 class="text-base md:text-lg font-medium text-white mb-6 md:mb-8 flex items-center justify-between border-b border-white/5 pb-4">
+                            Submit Feedback
+                            <div class="p-1.5 bg-white/5 rounded-lg">
+                                <svg class="w-4 h-4 md:w-5 md:h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            </div>
+                        </h2>
+                        
+                        <form id="feedbackForm" class="space-y-5 md:space-y-6">
+                            
+                            <div class="input-group pt-2">
+                                <select id="testerName" class="input-field iphone-text-fix md:text-sm w-full px-4 pt-5 pb-3 min-h-[52px] rounded-xl appearance-none peer" required onchange="this.classList.add('has-value')">
+                                    <option value="" disabled selected hidden></option>
+                                    <option value="Abe A." class="bg-vesta-surface">Abe A.</option>
+                                    <option value="Raj G." class="bg-vesta-surface">Raj G.</option>
+                                    <option value="Lelo G." class="bg-vesta-surface">Lelo G.</option>
+                                    <option value="Robi A." class="bg-vesta-surface">Robi A.</option>
+                                    <option value="Solé G." class="bg-vesta-surface">Solé G.</option>
+                                    <option value="Hermi A." class="bg-vesta-surface">Hermi A.</option>
+                                    <option value="Josiah W." class="bg-vesta-surface">Josiah W.</option>
+                                    <option value="Miki G." class="bg-vesta-surface">Miki G.</option>
+                                    <option value="Jessica J." class="bg-vesta-surface">Jessica J.</option>
+                                    <option value="Andrew W." class="bg-vesta-surface">Andrew W.</option>
+                                </select>
+                                <label for="testerName" class="absolute left-4 top-[-0.3rem] text-[0.7rem] md:text-[0.75rem] text-vesta-accent bg-vesta-surface px-1.5 rounded pointer-events-none transition-all font-medium tracking-wide z-10">Tester Name</label>
+                                <div class="focus-border"></div>
+                                <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-slate-500 pt-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div>
+                            </div>
+
+                            <div class="input-group pt-2">
+                                <select id="flowTested" class="input-field iphone-text-fix md:text-sm w-full px-4 pt-5 pb-3 min-h-[52px] rounded-xl appearance-none peer" required onchange="this.classList.add('has-value')">
+                                    <option value="" disabled selected hidden></option>
+                                    <option value="Dashboard" class="bg-vesta-surface">Dashboard</option>
+                                    <option value="Add Residents" class="bg-vesta-surface">Add Residents</option>
+                                    <option value="[Resident Name]" class="bg-vesta-surface">Resident Profile</option>
+                                    <option value="Daily Log" class="bg-vesta-surface">Daily Log</option>
+                                    <option value="Compliance Documents" class="bg-vesta-surface">Compliance Documents</option>
+                                    <option value="Other" class="bg-vesta-surface">Other Area</option>
+                                </select>
+                                <label for="flowTested" class="absolute left-4 top-[-0.3rem] text-[0.7rem] md:text-[0.75rem] text-vesta-accent bg-vesta-surface px-1.5 rounded pointer-events-none transition-all font-medium tracking-wide z-10">Area Tested</label>
+                                <div class="focus-border"></div>
+                                <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-slate-500 pt-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 md:gap-4 pt-2">
+                                <div class="input-group">
+                                    <select id="issueType" class="input-field iphone-text-fix md:text-sm w-full px-3 md:px-4 pt-5 pb-3 min-h-[52px] rounded-xl appearance-none peer" required onchange="this.classList.add('has-value')">
+                                        <option value="" disabled selected hidden></option>
+                                        <option value="Bug" class="bg-vesta-surface">Bug</option>
+                                        <option value="UX" class="bg-vesta-surface">UX / UI Issue</option>
+                                        <option value="Feature" class="bg-vesta-surface">Feature Request</option>
+                                    </select>
+                                    <label for="issueType" class="absolute left-3 md:left-4 top-[-0.3rem] text-[0.7rem] md:text-[0.75rem] text-vesta-accent bg-vesta-surface px-1.5 rounded pointer-events-none transition-all font-medium tracking-wide z-10">Issue Type</label>
+                                    <div class="focus-border"></div>
+                                    <div class="absolute inset-y-0 right-0 flex items-center px-2 md:px-3 pointer-events-none text-slate-500 pt-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div>
+                                </div>
+
+                                <div class="input-group">
+                                    <select id="priority" class="input-field alert-focus iphone-text-fix md:text-sm w-full px-3 md:px-4 pt-5 pb-3 min-h-[52px] rounded-xl appearance-none peer" required onchange="this.classList.add('has-value'); handlePriorityChange(this);">
+                                        <option value="" disabled selected hidden></option>
+                                        <option value="Low" class="bg-vesta-surface text-slate-300">Low</option>
+                                        <option value="Medium" class="bg-vesta-surface text-yellow-400">Medium</option>
+                                        <option value="High" class="bg-vesta-surface text-orange-500">High</option>
+                                        <option value="Blocker" class="bg-vesta-surface font-bold text-vesta-alert">Blocker</option>
+                                    </select>
+                                    <label for="priority" class="absolute left-3 md:left-4 top-[-0.3rem] text-[0.7rem] md:text-[0.75rem] text-vesta-accent bg-vesta-surface px-1.5 rounded pointer-events-none transition-all font-medium tracking-wide z-10" id="priority-label">Priority</label>
+                                    <div class="focus-border"></div>
+                                    <div class="absolute inset-y-0 right-0 flex items-center px-2 md:px-3 pointer-events-none text-slate-500 pt-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div>
+                                </div>
+                            </div>
+
+                            <div class="input-group pt-2">
+                                <textarea id="description" rows="4" class="input-field iphone-text-fix md:text-sm w-full px-4 pt-5 pb-3 rounded-xl peer resize-none placeholder-transparent leading-relaxed" placeholder="Description" required></textarea>
+                                <label for="description" class="input-label bg-vesta-surface px-1.5 rounded">Description (Steps to reproduce)</label>
+                                <div class="focus-border"></div>
+                            </div>
+
+                            <button type="submit" id="submitBtn" class="relative overflow-hidden w-full py-4 md:py-4.5 rounded-xl font-bold flex items-center justify-center gap-2 mt-6 bg-vesta-accent text-vesta-base transition-all duration-300 hover:bg-white hover:shadow-[0_0_25px_rgba(20,241,217,0.5)] active:scale-95 group">
+                                <div class="absolute inset-0 bg-gradient-to-r from-vesta-alert/0 via-vesta-alert/20 to-vesta-alert/0 -translate-x-full group-hover:animate-[scanline_2s_linear_infinite] pointer-events-none"></div>
+                                <span id="btnText" class="relative z-10 flex items-center gap-2 tracking-wide uppercase text-[13px] md:text-sm">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                    Submit Feedback
+                                </span>
+                                <svg id="btnSpinner" class="hidden animate-spin w-5 h-5 text-vesta-base absolute" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                <svg id="btnCheck" class="hidden w-6 h-6 text-vesta-base absolute" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                            </button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: LIVE FEED                          -->
+        <!-- ========================================== -->
+        <main id="feed-view" class="view-hidden">
+            <div class="glass-panel rounded-3xl p-5 md:p-8 max-w-4xl mx-auto min-h-[50vh]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-8 border-b border-white/5 pb-6 gap-4">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-light text-white flex items-center gap-3">
+                            <span class="relative flex h-4 w-4">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-vesta-alert opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-4 w-4 bg-vesta-alert"></span>
+                            </span>
+                            Live UAT Reports
+                        </h2>
+                        <p class="text-[11px] md:text-xs text-slate-400 mt-2 font-mono bg-white/5 inline-block px-2 py-1 rounded">Real-time incoming feedback</p>
+                    </div>
+                </div>
+                <div id="live-feed-container" class="grid grid-cols-1 gap-4">
+                    <div class="text-center py-12 text-slate-500 font-mono text-sm animate-pulse">Waiting for feedback...</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- VIEW 3: HISTORY (RESOLVED BUGS)            -->
+        <!-- ========================================== -->
+        <main id="history-view" class="view-hidden">
+            <div class="glass-panel rounded-3xl p-5 md:p-8 max-w-4xl mx-auto">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-8 border-b border-white/5 pb-6 gap-4">
+                    <div>
+                        <h2 class="text-xl md:text-2xl font-light text-white flex items-center gap-3">
+                            <svg class="w-5 h-5 md:w-6 md:h-6 text-vesta-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                            Resolved Issues
+                        </h2>
+                        <p class="text-[11px] md:text-xs text-slate-400 mt-2 font-mono bg-white/5 inline-block px-2 py-1 rounded">System Build v0.9.4b</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <script>
+                        const historyLogs = [
+                            { id: 'BUG-049', text: "Duplicate email sign-up prevention." },
+                            { id: 'BUG-050', text: "Implemented secure 30-minute idle session timeout." },
+                            { id: 'BUG-051', text: "Corrected trial day calendar countdown math." },
+                            { id: 'BUG-052', text: "Added sticky 'Save' footers to long compliance forms." },
+                            { id: 'BUG-053', text: "UI layout bugs and 'pill soup' on mobile Dashboard." },
+                            { id: 'FEAT-054', type: 'Added', text: "Contextual \"Why?\" tooltips to state compliance checklists." }
+                        ];
+                        
+                        historyLogs.forEach((log, index) => {
+                            let isFeature = log.type === 'Added';
+                            let color = isFeature ? 'text-vesta-alert' : 'text-vesta-accent';
+                            let bg = isFeature ? 'bg-vesta-alert/10 border-vesta-alert/20' : 'bg-vesta-accent/10 border-vesta-accent/20';
+                            let tag = isFeature ? 'ADDED' : 'FIXED';
+                            let delay = (index % 6) * 100 + 100;
+
+                            document.write(`
+                                <div class="resolved-card p-4 md:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.06] hover:border-white/10 transition-all flex flex-col gap-3 group opacity-0 animate-slide-up relative" style="animation-delay: ${delay}ms;">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[9px] md:text-[10px] font-mono font-bold ${color} ${bg} px-2 py-0.5 rounded border tracking-wider">${tag}</span>
+                                            <span class="text-[10px] text-slate-500 font-mono">${log.id}</span>
+                                        </div>
+                                        <button onclick="this.closest('.resolved-card').remove(); showToast('delete')" class="text-slate-600 hover:text-vesta-alert p-1.5 -mr-2 -mt-2 rounded-full hover:bg-white/5 transition-colors" title="Remove Record">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </div>
+                                    <p class="text-[13px] md:text-sm text-slate-300 leading-relaxed pr-2">${log.text}</p>
+                                    <div class="mt-auto pt-3 border-t border-white/5 flex items-center justify-between">
+                                        <div class="flex items-center gap-1.5 text-[9px] md:text-[10px] text-slate-500 font-mono">
+                                            <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                            Tested by <span class="text-vesta-purple font-semibold drop-shadow-[0_0_5px_rgba(176,38,255,0.4)]">Lelo G.</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `);
+                        });
+                    </script>
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- Custom Toast -->
+    <div id="toast" class="fixed bottom-10 md:bottom-6 left-4 right-4 md:left-auto md:right-6 transform translate-y-32 opacity-0 transition-all duration-500 ease-out z-50 pointer-events-none flex justify-center md:justify-end">
+        <div class="bg-vesta-surface border border-white/10 shadow-[0_10px_40px_rgba(0,0,0,0.8)] rounded-2xl p-4 pr-8 flex items-center gap-4 relative overflow-hidden backdrop-blur-xl w-full md:w-auto max-w-sm">
+            <div id="toast-border" class="absolute left-0 top-0 bottom-0 w-[3px] bg-vesta-accent shadow-[0_0_15px_#14F1D9]"></div>
+            <div id="toast-icon-bg" class="bg-vesta-accent/20 rounded-full p-2 text-vesta-accent shrink-0">
+                <svg id="toast-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <div>
+                <h4 id="toast-title" class="text-white font-medium text-[13px] md:text-sm tracking-wide">Feedback Captured</h4>
+                <p id="toast-msg" class="text-slate-400 text-[10px] md:text-xs mt-0.5 font-mono">Sent to the engineering team.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Logic Script -->
+    <script>
+        function handlePriorityChange(selectElement) {
+            const label = document.getElementById('priority-label');
+            if (selectElement.value === 'Blocker') {
+                selectElement.classList.add('border-vesta-alert', 'text-vesta-alert');
+                label.classList.add('text-vesta-alert');
+                label.classList.remove('text-vesta-accent');
+            } else {
+                selectElement.classList.remove('border-vesta-alert', 'text-vesta-alert');
+                label.classList.remove('text-vesta-alert');
+                label.classList.add('text-vesta-accent');
+            }
+        }
+
+        function switchView(viewName) {
+            const mainView = document.getElementById('main-view');
+            const feedView = document.getElementById('feed-view');
+            const historyView = document.getElementById('history-view');
+            
+            const btnMain = document.getElementById('btn-main');
+            const btnFeed = document.getElementById('btn-feed');
+            const btnHistory = document.getElementById('btn-history');
+
+            mainView.classList.add('view-hidden'); mainView.classList.remove('view-active');
+            feedView.classList.add('view-hidden'); feedView.classList.remove('view-active');
+            historyView.classList.add('view-hidden'); historyView.classList.remove('view-active');
+            
+            [btnMain, btnFeed, btnHistory].forEach(btn => {
+                btn.classList.remove('bg-vesta-surface', 'text-vesta-accent', 'shadow-[0_2px_10px_rgba(0,0,0,0.5)]');
+                btn.classList.add('text-slate-400', 'hover:text-white');
+            });
+
+            if(viewName === 'main') {
+                mainView.classList.remove('view-hidden'); mainView.classList.add('view-active');
+                btnMain.classList.remove('text-slate-400', 'hover:text-white');
+                btnMain.classList.add('bg-vesta-surface', 'text-vesta-accent', 'shadow-[0_2px_10px_rgba(0,0,0,0.5)]');
+            } else if (viewName === 'feed') {
+                feedView.classList.remove('view-hidden'); feedView.classList.add('view-active');
+                btnFeed.classList.remove('text-slate-400', 'hover:text-white');
+                btnFeed.classList.add('bg-vesta-surface', 'text-vesta-accent', 'shadow-[0_2px_10px_rgba(0,0,0,0.5)]');
+            } else {
+                historyView.classList.remove('view-hidden'); historyView.classList.add('view-active');
+                btnHistory.classList.remove('text-slate-400', 'hover:text-white');
+                btnHistory.classList.add('bg-vesta-surface', 'text-vesta-accent', 'shadow-[0_2px_10px_rgba(0,0,0,0.5)]');
+            }
+            window.scrollTo(0,0);
+        }
+
+        function selectFlowTarget(targetName, element, isAlertNode = false) {
+            document.querySelectorAll('.flow-node .node-icon').forEach(el => {
+                el.classList.remove('border-vesta-accent', 'border-vesta-alert', 'shadow-[0_0_15px_rgba(20,241,217,0.3)]', 'shadow-[0_0_15px_rgba(255,42,109,0.3)]', 'node-active', 'node-active-alert');
+                el.classList.add('border-white/20');
+            });
+            document.querySelectorAll('.flow-node .node-dot').forEach(el => {
+                el.classList.remove('bg-vesta-accent', 'bg-vesta-alert', 'shadow-[0_0_8px_#14F1D9]', 'shadow-[0_0_8px_#FF2A6D]');
+                el.classList.add('bg-slate-500');
+            });
+            
+            const existingPulse = document.querySelector('.flow-node .animate-pulse-slow');
+            if(existingPulse) existingPulse.remove();
+            const existingScanline = document.querySelector('.flow-node .animate-scanline');
+            if(existingScanline) existingScanline.remove();
+
+            const icon = element.querySelector('.node-icon');
+            const dot = element.querySelector('.node-dot');
+            const contentBox = element.querySelector('.flex-1');
+            
+            icon.classList.remove('border-white/20');
+            dot.classList.remove('bg-slate-500');
+            
+            if (isAlertNode) {
+                icon.classList.add('border-vesta-alert', 'shadow-[0_0_15px_rgba(255,42,109,0.3)]', 'node-active-alert');
+                dot.classList.add('bg-vesta-alert', 'shadow-[0_0_8px_#FF2A6D]');
+                element.insertAdjacentHTML('afterbegin', '<div class="absolute left-[-5px] top-[-5px] md:left-[-4px] md:top-[-4px] w-9 h-9 md:w-11 md:h-11 rounded-full border border-vesta-alert/40 animate-pulse-slow z-0"></div>');
+                contentBox.insertAdjacentHTML('afterbegin', '<div class="absolute inset-0 border-t-2 border-vesta-alert/50 animate-scanline z-0 pointer-events-none"></div>');
+            } else {
+                icon.classList.add('border-vesta-accent', 'shadow-[0_0_15px_rgba(20,241,217,0.3)]', 'node-active');
+                dot.classList.add('bg-vesta-accent', 'shadow-[0_0_8px_#14F1D9]');
+                element.insertAdjacentHTML('afterbegin', '<div class="absolute left-[-5px] top-[-5px] md:left-[-4px] md:top-[-4px] w-9 h-9 md:w-11 md:h-11 rounded-full border border-vesta-accent/30 animate-pulse-slow z-0"></div>');
+                contentBox.insertAdjacentHTML('afterbegin', '<div class="absolute inset-0 border-t-2 border-vesta-accent/30 animate-scanline z-0 pointer-events-none"></div>');
+            }
+
+            const selectEl = document.getElementById('flowTested');
+            selectEl.value = targetName;
+            selectEl.classList.add('has-value');
+
+            const hud = document.getElementById('submission-hud');
+            const y = hud.getBoundingClientRect().top + window.scrollY - 20;
+            window.scrollTo({top: y, behavior: 'smooth'});
+            
+            selectEl.style.transition = 'background-color 0.3s';
+            selectEl.style.backgroundColor = isAlertNode ? 'rgba(255, 42, 109, 0.1)' : 'rgba(20, 241, 217, 0.1)';
+            setTimeout(() => selectEl.style.backgroundColor = '', 600);
+        }
+
+        function showToast(type = 'success') {
+            const toast = document.getElementById('toast');
+            const border = document.getElementById('toast-border');
+            const iconBg = document.getElementById('toast-icon-bg');
+            const icon = document.getElementById('toast-icon');
+            const title = document.getElementById('toast-title');
+            const msg = document.getElementById('toast-msg');
+
+            if(type === 'delete') {
+                border.className = 'absolute left-0 top-0 bottom-0 w-[3px] bg-slate-400 shadow-[0_0_15px_#94a3b8]';
+                iconBg.className = 'bg-slate-400/20 rounded-full p-2 text-slate-300 shrink-0';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>';
+                title.innerText = 'Record Deleted';
+                msg.innerText = 'Feedback removed from list.';
+            } else {
+                border.className = 'absolute left-0 top-0 bottom-0 w-[3px] bg-vesta-accent shadow-[0_0_15px_#14F1D9]';
+                iconBg.className = 'bg-vesta-accent/20 rounded-full p-2 text-vesta-accent shrink-0';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>';
+                title.innerText = 'Feedback Captured';
+                msg.innerText = 'Sent to the engineering team.';
+            }
+
+            toast.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => { toast.classList.add('translate-y-32', 'opacity-0'); }, 3000);
+        }
+
+        function timeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            let interval = seconds / 31536000;
+            if (interval > 1) return Math.floor(interval) + " years ago";
+            interval = seconds / 2592000;
+            if (interval > 1) return Math.floor(interval) + " months ago";
+            interval = seconds / 86400;
+            if (interval > 1) return Math.floor(interval) + " days ago";
+            interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + " hours ago";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + " mins ago";
+            if (Math.floor(seconds) < 10) return "Just now";
+            return Math.floor(seconds) + " secs ago";
+        }
+    </script>
+
+    <!-- Firebase Integration Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA1A34f1LiHo1UbWznou3tZlk7_rqpMzV0",
+            authDomain: "vestalog-uat.firebaseapp.com",
+            projectId: "vestalog-uat",
+            storageBucket: "vestalog-uat.firebasestorage.app",
+            messagingSenderId: "694762783722",
+            appId: "1:694762783722:web:330da0393f8d8c10efa893",
+            measurementId: "G-C47R19ZJHW"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let currentUser = null;
+        let isListening = false;
+
+        const initAuth = async () => {
+            try {
+                await signInAnonymously(auth);
+            } catch (error) { console.error("Auth init error:", error); }
+        };
+        initAuth();
+
+        onAuthStateChanged(auth, (user) => { 
+            currentUser = user; 
+            if (user && !isListening) {
+                isListening = true;
+                listenToLiveFeed();
+            }
+        });
+
+        function listenToLiveFeed() {
+            // Simplified the database path for your private project
+            const feedbackRef = collection(db, 'feedback');
+            
+            onSnapshot(feedbackRef, (snapshot) => {
+                let reports = [];
+                snapshot.forEach(doc => {
+                    reports.push({ id: doc.id, ...doc.data() });
+                });
+                
+                reports.sort((a, b) => {
+                    const timeA = a.timestamp ? a.timestamp.toMillis() : Date.now();
+                    const timeB = b.timestamp ? b.timestamp.toMillis() : Date.now();
+                    return timeB - timeA;
+                });
+                
+                renderLiveFeed(reports);
+            }, (error) => {
+                console.error("Error fetching live feed:", error);
+            });
+        }
+
+        function renderLiveFeed(reports) {
+            const container = document.getElementById('live-feed-container');
+            if (reports.length === 0) {
+                container.innerHTML = `<div class="text-slate-500 font-mono text-sm text-center py-12">No reports submitted yet. Waiting for feedback...</div>`;
+                return;
+            }
+
+            let html = '';
+            reports.forEach(report => {
+                const reportTime = report.timestamp ? new Date(report.timestamp.toMillis()) : new Date();
+                const timeString = timeAgo(reportTime);
+                const tester = report.testerName || "Unknown Tester";
+                const type = report.issueType || "Feedback";
+                const priority = report.priority || "Low";
+                const flow = report.flowTested || "General";
+                const descriptionRaw = report.description || "No description provided.";
+                const description = descriptionRaw.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+                let pColor = 'text-slate-300'; let pBg = 'bg-slate-300/10'; let pBorder = 'border-slate-300/20';
+                if (priority === 'Medium') { pColor = 'text-yellow-400'; pBg = 'bg-yellow-400/10'; pBorder = 'border-yellow-400/20'; }
+                if (priority === 'High') { pColor = 'text-orange-500'; pBg = 'bg-orange-500/10'; pBorder = 'border-orange-500/20'; }
+                if (priority === 'Blocker') { pColor = 'text-vesta-alert'; pBg = 'bg-vesta-alert/10'; pBorder = 'border-vesta-alert/20'; }
+
+                const testerDisplay = tester === 'Lelo G.' 
+                    ? `<span class="text-vesta-purple font-semibold drop-shadow-[0_0_5px_rgba(176,38,255,0.4)]">${tester}</span>` 
+                    : `<span class="text-white font-semibold">${tester}</span>`;
+
+                html += `
+                <div class="p-4 md:p-5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.06] hover:border-white/10 transition-all flex flex-col gap-3 group animate-slide-up relative overflow-hidden" id="live-card-${report.id}">
+                    ${priority === 'Blocker' ? `<div class="absolute left-0 top-0 bottom-0 w-1 bg-vesta-alert shadow-[0_0_15px_#FF2A6D]"></div>` : ''}
+                    
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[9px] md:text-[10px] font-mono font-bold ${pColor} ${pBg} px-2 py-0.5 rounded border ${pBorder} tracking-wider uppercase">${priority}</span>
+                            <span class="text-[9px] md:text-[10px] font-mono text-vesta-accent bg-vesta-accent/10 px-2 py-0.5 rounded border border-vesta-accent/20 tracking-wider uppercase">${type}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-[10px] text-slate-500 font-mono whitespace-nowrap">${timeString}</span>
+                            <button class="delete-live-btn text-slate-600 hover:text-vesta-alert p-1.5 -mr-2 -mt-2 rounded-full hover:bg-white/5 transition-colors" data-id="${report.id}" title="Delete Report">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="text-[10px] uppercase text-slate-400 font-semibold tracking-wider bg-black/30 px-2 py-1 rounded inline-block mb-2">Area: ${flow}</span>
+                        <p class="text-[13px] md:text-sm text-slate-300 leading-relaxed font-mono whitespace-pre-wrap pr-2">${description}</p>
+                    </div>
+                    <div class="mt-auto pt-3 border-t border-white/5 flex items-center justify-between">
+                        <div class="flex items-center gap-1.5 text-[10px] text-slate-500 font-mono">
+                            <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                            Tested by: ${testerDisplay}
+                        </div>
+                    </div>
+                </div>
+                `;
+            });
+            container.innerHTML = html;
+
+            container.querySelectorAll('.delete-live-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const docId = e.currentTarget.getAttribute('data-id');
+                    if(confirm("Permanently delete this report from the live feed?")) {
+                        try {
+                            await deleteDoc(doc(db, 'feedback', docId));
+                            showToast('delete');
+                        } catch (err) { console.error("Error deleting:", err); }
+                    }
+                });
+            });
+        }
+
+        document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            const btnSpinner = document.getElementById('btnSpinner');
+            const btnCheck = document.getElementById('btnCheck');
+            const form = document.getElementById('feedbackForm');
+
+            btn.classList.add('cursor-wait', 'opacity-90');
+            btn.disabled = true;
+            btnText.classList.add('opacity-0');
+            btnSpinner.classList.remove('hidden');
+
+            try {
+                const feedbackData = {
+                    testerName: document.getElementById('testerName').value,
+                    flowTested: document.getElementById('flowTested').value,
+                    issueType: document.getElementById('issueType').value,
+                    priority: document.getElementById('priority').value,
+                    description: document.getElementById('description').value,
+                    userId: currentUser.uid,
+                    timestamp: serverTimestamp()
+                };
+
+                const feedbackRef = collection(db, 'feedback');
+                await addDoc(feedbackRef, feedbackData);
+
+                btnSpinner.classList.add('hidden');
+                btnCheck.classList.remove('hidden');
+                showToast('success');
+                
+                setTimeout(() => {
+                    form.reset();
+                    document.querySelectorAll('select.input-field').forEach(s => s.classList.remove('has-value'));
+                    handlePriorityChange(document.getElementById('priority')); 
+                    btn.classList.remove('cursor-wait', 'opacity-90');
+                    btn.disabled = false;
+                    btnCheck.classList.add('hidden');
+                    btnText.classList.remove('opacity-0');
+                }, 3000);
+
+            } catch (error) {
+                console.error("Save error: ", error);
+                btnSpinner.classList.add('hidden');
+                btnText.classList.remove('opacity-0');
+                btn.classList.remove('cursor-wait', 'opacity-90');
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
